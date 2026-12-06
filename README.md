@@ -1,5 +1,8 @@
 # Iron's Jewelry JS (`irons_jewelry_js`)
 
+> - 完整文档（English / 简体中文）：https://github.com/hp3081925122/IronsJewelryJS/wiki
+> - CurseForge：https://www.curseforge.com/minecraft/mc-mods/irons-jewelry-js
+
 面向 **Minecraft 1.21.1 NeoForge** 的 **Iron's Gems 'n Jewelry** KubeJS 7 附属模组，既支持纯脚本声明式生成数据包、自动推导 7×1 调色板贴图与多语言翻译，也突破了纯数据包限制，支持注册新饰品部位类型、编写可 `/reload` 热重载的自定义 JS 触发动作、拦截/改写珠宝打造产出以及运行时操作饰品与玩家图鉴。
 
 ## 1. 启动期声明材料、部件、图案与新饰品类型（`kubejs/startup_scripts/irons_jewelry.js`）
