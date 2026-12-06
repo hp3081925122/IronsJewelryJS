@@ -1,0 +1,12 @@
+.gradle/
+build/
+run/
+out/
+bin/
+.idea/
+.vscode/
+.eclipse/
+*.iml
+*.ipr
+*.iws
+*.log

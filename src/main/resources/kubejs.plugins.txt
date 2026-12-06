@@ -1,0 +1,1 @@
+com.hp.irons_jewelry_js.kubejs.IronsJewelryJSPlugin
