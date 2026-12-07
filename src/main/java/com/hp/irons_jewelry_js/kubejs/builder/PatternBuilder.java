@@ -8,7 +8,7 @@ import dev.latvian.mods.kubejs.typings.Info;
 import dev.latvian.mods.kubejs.typings.Param;
 import dev.latvian.mods.rhino.util.HideFromJS;
 import dev.latvian.mods.rhino.util.ReturnsSelf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -24,7 +24,7 @@ import java.util.function.Consumer;
 @ReturnsSelf
 @Info("饰品图案（蓝图）构建器：配置饰品类型、品质主导部件、解锁方式、部件列表、战利品/交易池与本地化名称。")
 public class PatternBuilder {
-    private final ResourceLocation id;
+    private final Identifier id;
     private String jewelryType = "irons_jewelry:ring";
     private String descriptionId;
     @Nullable
@@ -32,18 +32,18 @@ public class PatternBuilder {
     private double qualityMultiplier = 1.0D;
     private boolean unlockedByDefault = true;
     private final List<PatternPartBuilder> parts = new ArrayList<>();
-    private final Set<ResourceLocation> patternTags = new LinkedHashSet<>();
+    private final Set<Identifier> patternTags = new LinkedHashSet<>();
     private final Map<String, Map<String, String>> langEntries = new LinkedHashMap<>();
     private final List<JsonObject> mergePatches = new ArrayList<>();
 
     @HideFromJS
-    public PatternBuilder(ResourceLocation id) {
+    public PatternBuilder(Identifier id) {
         this.id = id;
         this.descriptionId = "pattern." + id.getNamespace() + "." + id.getPath().replace('/', '.');
     }
 
     @Info("获取当前图案的资源 ID")
-    public ResourceLocation getId() {
+    public Identifier getId() {
         return this.id;
     }
 
@@ -175,7 +175,7 @@ public class PatternBuilder {
             @Param(name = "tagId", value = "图案标签 ID（省略命名空间默认 irons_jewelry）")
     })
     public PatternBuilder patternTag(String tagId) {
-        ResourceLocation parsed = MaterialBuilder.parseTagId(tagId);
+        Identifier parsed = MaterialBuilder.parseTagId(tagId);
         if (parsed != null) {
             this.patternTags.add(parsed);
         }
@@ -245,7 +245,7 @@ public class PatternBuilder {
     }
 
     @HideFromJS
-    public Set<ResourceLocation> getPatternTags() {
+    public Set<Identifier> getPatternTags() {
         return this.patternTags;
     }
 

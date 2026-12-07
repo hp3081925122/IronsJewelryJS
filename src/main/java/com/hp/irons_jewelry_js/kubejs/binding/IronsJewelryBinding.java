@@ -15,7 +15,7 @@ import io.redspace.ironsjewelry.utils.Utils;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -46,24 +46,24 @@ public final class IronsJewelryBinding {
         if (access == null) {
             return ItemStack.EMPTY;
         }
-        ResourceLocation patRl = parseDefaultNs(patternId, "irons_jewelry");
+        Identifier patRl = parseDefaultNs(patternId, "irons_jewelry");
         if (patRl == null) {
             return ItemStack.EMPTY;
         }
         Registry<PatternDefinition> patReg = IronsJewelryRegistries.patternRegistry(access);
         Registry<MaterialDefinition> matReg = IronsJewelryRegistries.materialRegistry(access);
-        Optional<Holder.Reference<PatternDefinition>> patOpt = patReg.getHolder(patRl);
+        Optional<Holder.Reference<PatternDefinition>> patOpt = patReg.get(patRl);
         if (patOpt.isEmpty()) {
             return ItemStack.EMPTY;
         }
         Holder<PatternDefinition> patHolder = patOpt.get();
 
         // 整理脚本传入的部件 ID 映射（同时兼容省略 irons_jewelry: 前缀的简写）
-        Map<ResourceLocation, ResourceLocation> requested = new HashMap<>();
+        Map<Identifier, Identifier> requested = new HashMap<>();
         if (partMaterials != null) {
             for (Map.Entry<String, String> entry : partMaterials.entrySet()) {
-                ResourceLocation pId = parseDefaultNs(entry.getKey(), "irons_jewelry");
-                ResourceLocation mId = parseDefaultNs(entry.getValue(), "irons_jewelry");
+                Identifier pId = parseDefaultNs(entry.getKey(), "irons_jewelry");
+                Identifier mId = parseDefaultNs(entry.getValue(), "irons_jewelry");
                 if (pId != null && mId != null) {
                     requested.put(pId, mId);
                 }
@@ -74,11 +74,11 @@ public final class IronsJewelryBinding {
         Map<Holder<PartDefinition>, Holder<MaterialDefinition>> partsMap = new HashMap<>();
         for (PartIngredient ingredient : patHolder.value().partTemplate()) {
             Holder<PartDefinition> partHolder = ingredient.part();
-            ResourceLocation partKey = partHolder.unwrapKey().map(k -> k.location()).orElse(null);
+            Identifier partKey = partHolder.unwrapKey().map(k -> k.identifier()).orElse(null);
             Holder<MaterialDefinition> chosen = null;
 
             if (partKey != null && requested.containsKey(partKey)) {
-                chosen = matReg.getHolder(requested.get(partKey)).orElse(null);
+                chosen = matReg.get(requested.get(partKey)).orElse(null);
             }
             if (chosen == null) {
                 // 未显式指定时自动挑选首个对该部件合法的启用材料
@@ -109,11 +109,11 @@ public final class IronsJewelryBinding {
         if (access == null) {
             return ItemStack.EMPTY;
         }
-        ResourceLocation patRl = parseDefaultNs(patternId, "irons_jewelry");
+        Identifier patRl = parseDefaultNs(patternId, "irons_jewelry");
         if (patRl == null) {
             return ItemStack.EMPTY;
         }
-        Optional<Holder.Reference<PatternDefinition>> patOpt = IronsJewelryRegistries.patternRegistry(access).getHolder(patRl);
+        Optional<Holder.Reference<PatternDefinition>> patOpt = IronsJewelryRegistries.patternRegistry(access).get(patRl);
         return patOpt.map(holder -> Utils.createExampleJewelryItem(access, holder)).orElse(ItemStack.EMPTY);
     }
 
@@ -126,11 +126,11 @@ public final class IronsJewelryBinding {
         if (access == null) {
             return ItemStack.EMPTY;
         }
-        ResourceLocation patRl = parseDefaultNs(patternId, "irons_jewelry");
+        Identifier patRl = parseDefaultNs(patternId, "irons_jewelry");
         if (patRl == null) {
             return ItemStack.EMPTY;
         }
-        Optional<Holder.Reference<PatternDefinition>> patOpt = IronsJewelryRegistries.patternRegistry(access).getHolder(patRl);
+        Optional<Holder.Reference<PatternDefinition>> patOpt = IronsJewelryRegistries.patternRegistry(access).get(patRl);
         return patOpt.map(PatternRecipeItem::of).orElse(ItemStack.EMPTY);
     }
 
@@ -152,13 +152,13 @@ public final class IronsJewelryBinding {
         if (access == null) {
             return ItemStack.EMPTY;
         }
-        ResourceLocation partRl = parseDefaultNs(partId, "irons_jewelry");
-        ResourceLocation matRl = parseDefaultNs(materialId, "irons_jewelry");
+        Identifier partRl = parseDefaultNs(partId, "irons_jewelry");
+        Identifier matRl = parseDefaultNs(materialId, "irons_jewelry");
         if (partRl == null || matRl == null) {
             return ItemStack.EMPTY;
         }
-        Optional<Holder.Reference<PartDefinition>> partOpt = IronsJewelryRegistries.partRegistry(access).getHolder(partRl);
-        Optional<Holder.Reference<MaterialDefinition>> matOpt = IronsJewelryRegistries.materialRegistry(access).getHolder(matRl);
+        Optional<Holder.Reference<PartDefinition>> partOpt = IronsJewelryRegistries.partRegistry(access).get(partRl);
+        Optional<Holder.Reference<MaterialDefinition>> matOpt = IronsJewelryRegistries.materialRegistry(access).get(matRl);
         if (partOpt.isEmpty() || matOpt.isEmpty()) {
             return ItemStack.EMPTY;
         }
@@ -198,7 +198,7 @@ public final class IronsJewelryBinding {
         if (!data.isValid() || data.pattern() == null) {
             return null;
         }
-        return data.pattern().unwrapKey().map(k -> k.location().toString()).orElse(null);
+        return data.pattern().unwrapKey().map(k -> k.identifier().toString()).orElse(null);
     }
 
     @Info(value = "读取饰品全部部件及其对应材料 ID 映射（Map<部件ID, 材料ID>）", params = {
@@ -214,8 +214,8 @@ public final class IronsJewelryBinding {
             return result;
         }
         for (Map.Entry<Holder<PartDefinition>, Holder<MaterialDefinition>> entry : data.parts().entrySet()) {
-            String partKey = entry.getKey().unwrapKey().map(k -> k.location().toString()).orElse(null);
-            String matKey = entry.getValue().unwrapKey().map(k -> k.location().toString()).orElse(null);
+            String partKey = entry.getKey().unwrapKey().map(k -> k.identifier().toString()).orElse(null);
+            String matKey = entry.getValue().unwrapKey().map(k -> k.identifier().toString()).orElse(null);
             if (partKey != null && matKey != null) {
                 result.put(partKey, matKey);
             }
@@ -234,7 +234,7 @@ public final class IronsJewelryBinding {
             return null;
         }
         return Utils.getMaterialForIngredient(access, stack)
-                .flatMap(holder -> holder.unwrapKey().map(k -> k.location().toString()))
+                .flatMap(holder -> holder.unwrapKey().map(k -> k.identifier().toString()))
                 .orElse(null);
     }
 
@@ -246,12 +246,12 @@ public final class IronsJewelryBinding {
         if (player == null) {
             return false;
         }
-        ResourceLocation patRl = parseDefaultNs(patternId, "irons_jewelry");
+        Identifier patRl = parseDefaultNs(patternId, "irons_jewelry");
         if (patRl == null) {
             return false;
         }
         Optional<Holder.Reference<PatternDefinition>> patOpt =
-                IronsJewelryRegistries.patternRegistry(player.level().registryAccess()).getHolder(patRl);
+                IronsJewelryRegistries.patternRegistry(player.level().registryAccess()).get(patRl);
         if (patOpt.isEmpty()) {
             return false;
         }
@@ -271,7 +271,7 @@ public final class IronsJewelryBinding {
         }
         PlayerData data = PlayerData.get(player);
         int newlyUnlocked = 0;
-        for (Holder.Reference<PatternDefinition> holder : IronsJewelryRegistries.patternRegistry(player.level().registryAccess()).holders().toList()) {
+        for (Holder.Reference<PatternDefinition> holder : IronsJewelryRegistries.patternRegistry(player.level().registryAccess()).listElements().toList()) {
             if (data.learn(holder)) {
                 newlyUnlocked++;
             }
@@ -290,12 +290,12 @@ public final class IronsJewelryBinding {
         if (player == null) {
             return false;
         }
-        ResourceLocation patRl = parseDefaultNs(patternId, "irons_jewelry");
+        Identifier patRl = parseDefaultNs(patternId, "irons_jewelry");
         if (patRl == null) {
             return false;
         }
         Optional<Holder.Reference<PatternDefinition>> patOpt =
-                IronsJewelryRegistries.patternRegistry(player.level().registryAccess()).getHolder(patRl);
+                IronsJewelryRegistries.patternRegistry(player.level().registryAccess()).get(patRl);
         return patOpt.isPresent() && PlayerData.get(player).isLearned(patOpt.get());
     }
 
@@ -308,7 +308,7 @@ public final class IronsJewelryBinding {
             return list;
         }
         for (Holder<PatternDefinition> holder : PlayerData.get(player).getLearnedPatterns()) {
-            holder.unwrapKey().ifPresent(k -> list.add(k.location().toString()));
+            holder.unwrapKey().ifPresent(k -> list.add(k.identifier().toString()));
         }
         return list;
     }
@@ -350,7 +350,7 @@ public final class IronsJewelryBinding {
             return List.of();
         }
         return IronsJewelryRegistries.materialRegistry(access).keySet().stream()
-                .map(ResourceLocation::toString).sorted().toList();
+                .map(Identifier::toString).sorted().toList();
     }
 
     @Info(value = "查询当前启用的珠宝材料 ID 列表（仅含存在有效原料物品的材料）", params = {
@@ -363,7 +363,7 @@ public final class IronsJewelryBinding {
         }
         return Utils.getEnabledMaterials(access).stream()
                 .flatMap(h -> h.unwrapKey().stream())
-                .map(k -> k.location().toString()).sorted().toList();
+                .map(k -> k.identifier().toString()).sorted().toList();
     }
 
     @Info(value = "查询全部已注册的饰品部件 ID（按字典序排列）", params = {
@@ -375,7 +375,7 @@ public final class IronsJewelryBinding {
             return List.of();
         }
         return IronsJewelryRegistries.partRegistry(access).keySet().stream()
-                .map(ResourceLocation::toString).sorted().toList();
+                .map(Identifier::toString).sorted().toList();
     }
 
     @Info(value = "查询全部已注册的饰品图案 ID（按字典序排列）", params = {
@@ -387,25 +387,25 @@ public final class IronsJewelryBinding {
             return List.of();
         }
         return IronsJewelryRegistries.patternRegistry(access).keySet().stream()
-                .map(ResourceLocation::toString).sorted().toList();
+                .map(Identifier::toString).sorted().toList();
     }
 
     @Info("查询全部已注册的饰品部位类型（JewelryType）ID 列表")
     public static List<String> getJewelryTypeIds() {
         return IronsJewelryRegistries.JEWELRY_TYPE_REGISTRY.keySet().stream()
-                .map(ResourceLocation::toString).sorted().toList();
+                .map(Identifier::toString).sorted().toList();
     }
 
     @Info("查询全部已注册的触发动作（IAction）类型 ID 列表")
     public static List<String> getActionIds() {
         return IronsJewelryRegistries.ACTION_REGISTRY.keySet().stream()
-                .map(ResourceLocation::toString).sorted().toList();
+                .map(Identifier::toString).sorted().toList();
     }
 
     @Info("查询全部已注册的加成词条（BonusType）类型 ID 列表")
     public static List<String> getBonusTypeIds() {
         return IronsJewelryRegistries.BONUS_TYPE_REGISTRY.keySet().stream()
-                .map(ResourceLocation::toString).sorted().toList();
+                .map(Identifier::toString).sorted().toList();
     }
 
     @Nullable
@@ -426,7 +426,7 @@ public final class IronsJewelryBinding {
     }
 
     @Nullable
-    private static ResourceLocation parseDefaultNs(@Nullable String raw, String defaultNamespace) {
+    private static Identifier parseDefaultNs(@Nullable String raw, String defaultNamespace) {
         if (raw == null || raw.isBlank()) {
             return null;
         }
@@ -434,6 +434,6 @@ public final class IronsJewelryBinding {
         if (!clean.contains(":")) {
             clean = defaultNamespace + ":" + clean;
         }
-        return ResourceLocation.tryParse(clean);
+        return Identifier.tryParse(clean);
     }
 }

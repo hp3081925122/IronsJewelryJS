@@ -19,7 +19,7 @@ import dev.latvian.mods.kubejs.typings.Info;
 import dev.latvian.mods.kubejs.typings.Param;
 import dev.latvian.mods.rhino.util.HideFromJS;
 import dev.latvian.mods.rhino.util.ReturnsSelf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -38,11 +38,11 @@ import java.util.function.Consumer;
 public class IronsJewelryRegisterEventJS implements KubeEvent {
     private static final Gson PRETTY_GSON = new GsonBuilder().setPrettyPrinting().create();
 
-    private final Map<ResourceLocation, MaterialBuilder> materials = new LinkedHashMap<>();
-    private final Map<ResourceLocation, PartBuilder> parts = new LinkedHashMap<>();
-    private final Map<ResourceLocation, PatternBuilder> patterns = new LinkedHashMap<>();
-    private final Map<ResourceLocation, Set<String>> extraMaterialTags = new LinkedHashMap<>();
-    private final Map<ResourceLocation, Set<String>> extraPatternTags = new LinkedHashMap<>();
+    private final Map<Identifier, MaterialBuilder> materials = new LinkedHashMap<>();
+    private final Map<Identifier, PartBuilder> parts = new LinkedHashMap<>();
+    private final Map<Identifier, PatternBuilder> patterns = new LinkedHashMap<>();
+    private final Map<Identifier, Set<String>> extraMaterialTags = new LinkedHashMap<>();
+    private final Map<Identifier, Set<String>> extraPatternTags = new LinkedHashMap<>();
     private boolean exportGeneratedJson = false;
 
     @Info(value = "注册或覆写一个珠宝材料（省略命名空间时默认归属 kubejs）", params = {
@@ -50,7 +50,7 @@ public class IronsJewelryRegisterEventJS implements KubeEvent {
             @Param(name = "configurator", value = "材料构建器配置回调")
     })
     public MaterialBuilder material(String id, Consumer<MaterialBuilder> configurator) {
-        ResourceLocation rl = parseId(id);
+        Identifier rl = parseId(id);
         MaterialBuilder builder = this.materials.computeIfAbsent(rl, MaterialBuilder::new);
         if (configurator != null) {
             configurator.accept(builder);
@@ -77,7 +77,7 @@ public class IronsJewelryRegisterEventJS implements KubeEvent {
             @Param(name = "configurator", value = "部件构建器配置回调")
     })
     public PartBuilder part(String id, Consumer<PartBuilder> configurator) {
-        ResourceLocation rl = parseId(id);
+        Identifier rl = parseId(id);
         PartBuilder builder = this.parts.computeIfAbsent(rl, PartBuilder::new);
         if (configurator != null) {
             configurator.accept(builder);
@@ -97,7 +97,7 @@ public class IronsJewelryRegisterEventJS implements KubeEvent {
             @Param(name = "configurator", value = "图案构建器配置回调")
     })
     public PatternBuilder pattern(String id, Consumer<PatternBuilder> configurator) {
-        ResourceLocation rl = parseId(id);
+        Identifier rl = parseId(id);
         PatternBuilder builder = this.patterns.computeIfAbsent(rl, PatternBuilder::new);
         if (configurator != null) {
             configurator.accept(builder);
@@ -118,7 +118,7 @@ public class IronsJewelryRegisterEventJS implements KubeEvent {
             @Param(name = "materialIds", value = "要加入该标签的材料 ID 或 #子标签列表")
     })
     public IronsJewelryRegisterEventJS addMaterialToTag(String tagId, String... materialIds) {
-        ResourceLocation tag = parseTagId(tagId);
+        Identifier tag = parseTagId(tagId);
         Set<String> set = this.extraMaterialTags.computeIfAbsent(tag, k -> new LinkedHashSet<>());
         for (String mid : materialIds) {
             if (mid != null && !mid.isBlank()) {
@@ -134,7 +134,7 @@ public class IronsJewelryRegisterEventJS implements KubeEvent {
             @Param(name = "patternIds", value = "要加入该标签的图案 ID 或 #子标签列表")
     })
     public IronsJewelryRegisterEventJS addPatternToTag(String tagId, String... patternIds) {
-        ResourceLocation tag = parseTagId(tagId);
+        Identifier tag = parseTagId(tagId);
         Set<String> set = this.extraPatternTags.computeIfAbsent(tag, k -> new LinkedHashSet<>());
         for (String pid : patternIds) {
             if (pid != null && !pid.isBlank()) {
@@ -178,10 +178,10 @@ public class IronsJewelryRegisterEventJS implements KubeEvent {
     // 将本事件收集的所有数据包 JSON 与标签写入 KubeJS 虚拟数据包（AFTER_MODS 高优先级，支持覆盖本体配置）
     @HideFromJS
     public void emitData(KubeDataGenerator generator, boolean emitCustomCurioTags) {
-        Map<ResourceLocation, JsonObject> emittedJsons = new LinkedHashMap<>();
+        Map<Identifier, JsonObject> emittedJsons = new LinkedHashMap<>();
 
         for (MaterialBuilder mb : this.materials.values()) {
-            ResourceLocation dataPath = ResourceLocation.fromNamespaceAndPath(
+            Identifier dataPath = Identifier.fromNamespaceAndPath(
                     mb.getId().getNamespace(),
                     "irons_jewelry/material/" + mb.getId().getPath()
             );
@@ -191,7 +191,7 @@ public class IronsJewelryRegisterEventJS implements KubeEvent {
         }
 
         for (PartBuilder pb : this.parts.values()) {
-            ResourceLocation dataPath = ResourceLocation.fromNamespaceAndPath(
+            Identifier dataPath = Identifier.fromNamespaceAndPath(
                     pb.getId().getNamespace(),
                     "irons_jewelry/part/" + pb.getId().getPath()
             );
@@ -201,7 +201,7 @@ public class IronsJewelryRegisterEventJS implements KubeEvent {
         }
 
         for (PatternBuilder ptb : this.patterns.values()) {
-            ResourceLocation dataPath = ResourceLocation.fromNamespaceAndPath(
+            Identifier dataPath = Identifier.fromNamespaceAndPath(
                     ptb.getId().getNamespace(),
                     "irons_jewelry/pattern/" + ptb.getId().getPath()
             );
@@ -211,17 +211,17 @@ public class IronsJewelryRegisterEventJS implements KubeEvent {
         }
 
         // 汇总材料标签并输出（replace=false，自动与本体及其他数据包合并）
-        Map<ResourceLocation, Set<String>> mergedMaterialTags = new LinkedHashMap<>();
+        Map<Identifier, Set<String>> mergedMaterialTags = new LinkedHashMap<>();
         for (MaterialBuilder mb : this.materials.values()) {
-            for (ResourceLocation tagId : mb.getMaterialTags()) {
+            for (Identifier tagId : mb.getMaterialTags()) {
                 mergedMaterialTags.computeIfAbsent(tagId, k -> new LinkedHashSet<>()).add(mb.getId().toString());
             }
         }
         this.extraMaterialTags.forEach((tagId, values) ->
                 mergedMaterialTags.computeIfAbsent(tagId, k -> new LinkedHashSet<>()).addAll(values)
         );
-        for (Map.Entry<ResourceLocation, Set<String>> entry : mergedMaterialTags.entrySet()) {
-            ResourceLocation tagPath = ResourceLocation.fromNamespaceAndPath(
+        for (Map.Entry<Identifier, Set<String>> entry : mergedMaterialTags.entrySet()) {
+            Identifier tagPath = Identifier.fromNamespaceAndPath(
                     entry.getKey().getNamespace(),
                     "tags/irons_jewelry/material/" + entry.getKey().getPath()
             );
@@ -231,17 +231,17 @@ public class IronsJewelryRegisterEventJS implements KubeEvent {
         }
 
         // 汇总图案标签并输出
-        Map<ResourceLocation, Set<String>> mergedPatternTags = new LinkedHashMap<>();
+        Map<Identifier, Set<String>> mergedPatternTags = new LinkedHashMap<>();
         for (PatternBuilder ptb : this.patterns.values()) {
-            for (ResourceLocation tagId : ptb.getPatternTags()) {
+            for (Identifier tagId : ptb.getPatternTags()) {
                 mergedPatternTags.computeIfAbsent(tagId, k -> new LinkedHashSet<>()).add(ptb.getId().toString());
             }
         }
         this.extraPatternTags.forEach((tagId, values) ->
                 mergedPatternTags.computeIfAbsent(tagId, k -> new LinkedHashSet<>()).addAll(values)
         );
-        for (Map.Entry<ResourceLocation, Set<String>> entry : mergedPatternTags.entrySet()) {
-            ResourceLocation tagPath = ResourceLocation.fromNamespaceAndPath(
+        for (Map.Entry<Identifier, Set<String>> entry : mergedPatternTags.entrySet()) {
+            Identifier tagPath = Identifier.fromNamespaceAndPath(
                     entry.getKey().getNamespace(),
                     "tags/irons_jewelry/pattern/" + entry.getKey().getPath()
             );
@@ -260,7 +260,7 @@ public class IronsJewelryRegisterEventJS implements KubeEvent {
                 }
             }
             for (Map.Entry<String, List<String>> entry : curioSlotItems.entrySet()) {
-                ResourceLocation curioTagPath = ResourceLocation.fromNamespaceAndPath(
+                Identifier curioTagPath = Identifier.fromNamespaceAndPath(
                         "curios",
                         "tags/item/" + entry.getKey()
                 );
@@ -319,10 +319,10 @@ public class IronsJewelryRegisterEventJS implements KubeEvent {
         }
     }
 
-    private static void exportJsonsToDisk(Map<ResourceLocation, JsonObject> jsons) {
+    private static void exportJsonsToDisk(Map<Identifier, JsonObject> jsons) {
         Path root = KubeJSPaths.DIRECTORY.resolve("exported").resolve(IronsJewelryJS.MOD_ID);
-        for (Map.Entry<ResourceLocation, JsonObject> entry : jsons.entrySet()) {
-            ResourceLocation id = entry.getKey();
+        for (Map.Entry<Identifier, JsonObject> entry : jsons.entrySet()) {
+            Identifier id = entry.getKey();
             Path target = root.resolve("data").resolve(id.getNamespace()).resolve(id.getPath() + ".json");
             try {
                 Files.createDirectories(target.getParent());
@@ -333,19 +333,19 @@ public class IronsJewelryRegisterEventJS implements KubeEvent {
         }
     }
 
-    private static ResourceLocation parseId(String raw) {
+    private static Identifier parseId(String raw) {
         String clean = raw == null ? "kubejs:unnamed" : raw.trim();
         if (!clean.contains(":")) {
             clean = "kubejs:" + clean;
         }
-        ResourceLocation parsed = ResourceLocation.tryParse(clean);
+        Identifier parsed = Identifier.tryParse(clean);
         if (parsed == null) {
             throw new IllegalArgumentException("无效的资源 ID：" + raw);
         }
         return parsed;
     }
 
-    private static ResourceLocation parseTagId(String raw) {
+    private static Identifier parseTagId(String raw) {
         String clean = raw == null ? "" : raw.trim();
         if (clean.startsWith("#")) {
             clean = clean.substring(1);
@@ -353,7 +353,7 @@ public class IronsJewelryRegisterEventJS implements KubeEvent {
         if (!clean.contains(":")) {
             clean = "irons_jewelry:" + clean;
         }
-        ResourceLocation parsed = ResourceLocation.tryParse(clean);
+        Identifier parsed = Identifier.tryParse(clean);
         if (parsed == null) {
             throw new IllegalArgumentException("无效的标签 ID：" + raw);
         }

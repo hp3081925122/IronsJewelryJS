@@ -13,7 +13,7 @@ import io.redspace.ironsjewelry.core.data.JewelryType;
 import io.redspace.ironsjewelry.event.SetupJewelcraftingResultEvent;
 import io.redspace.ironsjewelry.registry.IronsJewelryRegistries;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
@@ -47,9 +47,9 @@ public final class IronsJewelryJS {
         }
         event.register(IronsJewelryRegistries.Keys.JEWELRY_TYPE_KEY, helper -> {
             for (JewelryItemBuilder builder : JewelryItemBuilder.registeredBuilders()) {
-                ResourceLocation itemId = builder.id;
-                ResourceLocation typeId = builder.resolveJewelryTypeId();
-                var holderOpt = BuiltInRegistries.ITEM.getHolder(itemId);
+                Identifier itemId = builder.id;
+                Identifier typeId = builder.resolveJewelryTypeId();
+                var holderOpt = BuiltInRegistries.ITEM.get(itemId);
                 if (holderOpt.isEmpty()) {
                     LOGGER.warn("[IronsJewelryJS] 跳过自定义饰品类型 {}：物品 {} 尚未注册到物品注册表", typeId, itemId);
                     continue;
@@ -72,7 +72,7 @@ public final class IronsJewelryJS {
         }
     }
 
-    public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
 }

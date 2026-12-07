@@ -2,6 +2,7 @@ package com.hp.irons_jewelry_js.kubejs.builder;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import com.hp.irons_jewelry_js.util.ColorPaletteGenerator;
 import com.hp.irons_jewelry_js.util.JsonMergeUtil;
 import dev.latvian.mods.kubejs.client.LoadedTexture;
@@ -9,7 +10,7 @@ import dev.latvian.mods.kubejs.typings.Info;
 import dev.latvian.mods.kubejs.typings.Param;
 import dev.latvian.mods.rhino.util.HideFromJS;
 import dev.latvian.mods.rhino.util.ReturnsSelf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -21,33 +22,33 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
-// 珠宝材料构建器：声明材料 JSON、自动生成 7×1 调色板贴图、自动挂接金属/宝石/黑名单标签并生成多语言翻译。
+// 珠宝材料构建器：声明材料 JSON（适配 26.1.2 字符串原料格式）、自动生成 7×1 调色板贴图、自动挂接金属/宝石/黑名单标签并生成多语言翻译。
 @ReturnsSelf
 @Info("珠宝材料构建器：配置消耗材料、品质、调色板、各类词条加成参数、标签池与多语言名称。")
 public class MaterialBuilder {
-    private final ResourceLocation id;
+    private final Identifier id;
     private String descriptionId;
     @Nullable
     private JsonElement ingredientJson;
     private boolean disabled = false;
-    private ResourceLocation paletteLocation;
+    private Identifier paletteLocation;
     @Nullable
     private LoadedTexture generatedPalette;
     private double quality = 1.0D;
     private final JsonObject bonusParameters = new JsonObject();
-    private final Set<ResourceLocation> materialTags = new LinkedHashSet<>();
+    private final Set<Identifier> materialTags = new LinkedHashSet<>();
     private final Map<String, Map<String, String>> langEntries = new LinkedHashMap<>();
     private final List<JsonObject> mergePatches = new ArrayList<>();
 
     @HideFromJS
-    public MaterialBuilder(ResourceLocation id) {
+    public MaterialBuilder(Identifier id) {
         this.id = id;
         this.descriptionId = "material." + id.getNamespace() + "." + id.getPath().replace('/', '.');
-        this.paletteLocation = ResourceLocation.fromNamespaceAndPath("irons_jewelry", "palettes/iron");
+        this.paletteLocation = Identifier.fromNamespaceAndPath("irons_jewelry", "palettes/iron");
     }
 
     @Info("获取当前材料的资源 ID")
-    public ResourceLocation getId() {
+    public Identifier getId() {
         return this.id;
     }
 
@@ -61,21 +62,14 @@ public class MaterialBuilder {
         return this;
     }
 
-    @Info(value = "绑定打造该材料对应的物品 ID 或 #物品标签（以 # 开头自动识别为标签，传空字符串则禁用材料）", params = {
+    @Info(value = "绑定打造该材料对应的物品 ID 或 #物品标签（26.1.2 原生字符串 Ingredient 格式，传空字符串则禁用材料）", params = {
             @Param(name = "itemOrTag", value = "物品 ID（如 minecraft:echo_shard）或 #物品标签（如 #c:ingots/mythril）")
     })
     public MaterialBuilder item(String itemOrTag) {
         if (itemOrTag == null || itemOrTag.isBlank()) {
             return disable();
         }
-        String trimmed = itemOrTag.trim();
-        JsonObject ing = new JsonObject();
-        if (trimmed.startsWith("#")) {
-            ing.addProperty("tag", trimmed.substring(1));
-        } else {
-            ing.addProperty("item", trimmed);
-        }
-        this.ingredientJson = ing;
+        this.ingredientJson = new JsonPrimitive(itemOrTag.trim());
         this.disabled = false;
         return this;
     }
@@ -88,21 +82,20 @@ public class MaterialBuilder {
             return this;
         }
         String clean = itemTag.trim();
-        if (clean.startsWith("#")) {
-            clean = clean.substring(1);
+        if (!clean.startsWith("#")) {
+            clean = "#" + clean;
         }
-        JsonObject ing = new JsonObject();
-        ing.addProperty("tag", clean);
-        this.ingredientJson = ing;
+        this.ingredientJson = new JsonPrimitive(clean);
         this.disabled = false;
         return this;
     }
 
-    @Info(value = "直接传入原版/NeoForge 自定义 Ingredient JSON 对象或数组", params = {
-            @Param(name = "rawIngredientJson", value = "原始 Ingredient JSON 结构（JS 对象、数组或 JSON 字符串）")
+    @Info(value = "直接传入原版/NeoForge 自定义 Ingredient JSON（支持 26.1.2 字符串/数组/自定义对象，并自动兼容旧版单键 {item}/{tag} 写法）", params = {
+            @Param(name = "rawIngredientJson", value = "原始 Ingredient JSON 结构（字符串、数组、JS 对象或 JSON 字符串）")
     })
     public MaterialBuilder ingredient(Object rawIngredientJson) {
-        this.ingredientJson = JsonMergeUtil.toJsonElement(rawIngredientJson);
+        JsonElement converted = normalizeIngredient2612(JsonMergeUtil.toJsonElement(rawIngredientJson));
+        this.ingredientJson = converted;
         this.disabled = false;
         return this;
     }
@@ -126,7 +119,7 @@ public class MaterialBuilder {
             @Param(name = "paletteLocation", value = "调色板资源路径，如 irons_jewelry:palettes/diamond")
     })
     public MaterialBuilder palette(String paletteLocation) {
-        ResourceLocation parsed = ResourceLocation.tryParse(paletteLocation);
+        Identifier parsed = Identifier.tryParse(paletteLocation);
         if (parsed != null) {
             this.paletteLocation = parsed;
             this.generatedPalette = null;
@@ -140,7 +133,7 @@ public class MaterialBuilder {
     public MaterialBuilder color(Object colorInput) {
         int rgb = ColorPaletteGenerator.parseRgb(colorInput);
         this.generatedPalette = ColorPaletteGenerator.buildFromBaseColor(rgb);
-        this.paletteLocation = ResourceLocation.fromNamespaceAndPath(this.id.getNamespace(), "palettes/" + this.id.getPath());
+        this.paletteLocation = Identifier.fromNamespaceAndPath(this.id.getNamespace(), "palettes/" + this.id.getPath());
         return this;
     }
 
@@ -149,12 +142,12 @@ public class MaterialBuilder {
     })
     public MaterialBuilder paletteColors(List<?> colors) {
         this.generatedPalette = ColorPaletteGenerator.buildFromColorList(colors);
-        this.paletteLocation = ResourceLocation.fromNamespaceAndPath(this.id.getNamespace(), "palettes/" + this.id.getPath());
+        this.paletteLocation = Identifier.fromNamespaceAndPath(this.id.getNamespace(), "palettes/" + this.id.getPath());
         return this;
     }
 
     @Info(value = "配置属性加成参数（irons_jewelry:attribute），默认加算 add_value", params = {
-            @Param(name = "attributeId", value = "实体属性 ID，如 minecraft:generic.max_health"),
+            @Param(name = "attributeId", value = "实体属性 ID，如 minecraft:max_health"),
             @Param(name = "amount", value = "基础属性加成数值")
     })
     public MaterialBuilder attribute(String attributeId, double amount) {
@@ -162,7 +155,7 @@ public class MaterialBuilder {
     }
 
     @Info(value = "配置属性加成参数（irons_jewelry:attribute）", params = {
-            @Param(name = "attributeId", value = "实体属性 ID，如 minecraft:generic.movement_speed"),
+            @Param(name = "attributeId", value = "实体属性 ID，如 minecraft:movement_speed"),
             @Param(name = "amount", value = "基础属性加成数值"),
             @Param(name = "operation", value = "运算方式：add_value / add_multiplied_base / add_multiplied_total（兼容 addition / multiply_base / multiply_total）")
     })
@@ -238,7 +231,7 @@ public class MaterialBuilder {
             @Param(name = "tagId", value = "材料标签 ID（省略命名空间默认 irons_jewelry）")
     })
     public MaterialBuilder materialTag(String tagId) {
-        ResourceLocation parsed = parseTagId(tagId);
+        Identifier parsed = parseTagId(tagId);
         if (parsed != null) {
             this.materialTags.add(parsed);
         }
@@ -308,18 +301,32 @@ public class MaterialBuilder {
     }
 
     @HideFromJS
-    public ResourceLocation getPaletteLocation() {
+    public Identifier getPaletteLocation() {
         return this.paletteLocation;
     }
 
     @HideFromJS
-    public Set<ResourceLocation> getMaterialTags() {
+    public Set<Identifier> getMaterialTags() {
         return this.materialTags;
     }
 
     @HideFromJS
     public Map<String, Map<String, String>> getLangEntries() {
         return this.langEntries;
+    }
+
+    // 兼容旧版脚本传入的 {"item":"..."} / {"tag":"..."} 单键对象，自动转换为 26.1.2 原生字符串格式
+    private static JsonElement normalizeIngredient2612(JsonElement element) {
+        if (element instanceof JsonObject obj && obj.size() == 1) {
+            if (obj.has("item") && obj.get("item").isJsonPrimitive()) {
+                return new JsonPrimitive(obj.get("item").getAsString().trim());
+            }
+            if (obj.has("tag") && obj.get("tag").isJsonPrimitive()) {
+                String tag = obj.get("tag").getAsString().trim();
+                return new JsonPrimitive(tag.startsWith("#") ? tag : "#" + tag);
+            }
+        }
+        return element;
     }
 
     static String normalizeOperation(String operation) {
@@ -335,7 +342,7 @@ public class MaterialBuilder {
     }
 
     @Nullable
-    static ResourceLocation parseTagId(String raw) {
+    static Identifier parseTagId(String raw) {
         if (raw == null || raw.isBlank()) {
             return null;
         }
@@ -344,7 +351,7 @@ public class MaterialBuilder {
             clean = clean.substring(1);
         }
         return clean.contains(":")
-                ? ResourceLocation.tryParse(clean)
-                : ResourceLocation.fromNamespaceAndPath("irons_jewelry", clean);
+                ? Identifier.tryParse(clean)
+                : Identifier.fromNamespaceAndPath("irons_jewelry", clean);
     }
 }

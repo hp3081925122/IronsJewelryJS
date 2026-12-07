@@ -8,7 +8,7 @@ import io.redspace.ironsjewelry.core.data.JewelryData;
 import io.redspace.ironsjewelry.core.data.PatternDefinition;
 import io.redspace.ironsjewelry.event.SetupJewelcraftingResultEvent;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -30,8 +30,8 @@ public class JewelryCraftResultEventJS implements KubeEvent {
 
     @Info("获取本次打造所使用的图案资源 ID")
     @Nullable
-    public ResourceLocation getPatternId() {
-        return this.backing.getPattern().unwrapKey().map(k -> k.location()).orElse(null);
+    public Identifier getPatternId() {
+        return this.backing.getPattern().unwrapKey().map(k -> k.identifier()).orElse(null);
     }
 
     @Info("获取正在操作珠宝工作台的玩家")

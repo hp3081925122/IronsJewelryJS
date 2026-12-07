@@ -4,7 +4,7 @@ import dev.latvian.mods.kubejs.event.KubeEvent;
 import dev.latvian.mods.kubejs.typings.Info;
 import dev.latvian.mods.kubejs.typings.Param;
 import dev.latvian.mods.rhino.util.HideFromJS;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -16,7 +16,7 @@ import java.util.Map;
 // 传递给 IronsJewelryEvents.action 的脚本事件上下文，封装佩戴者、交互目标、品质倍率、采样数值与额外参数。
 @Info("自定义脚本动作（irons_jewelry_js:script）触发事件上下文。")
 public class JewelryActionEventJS implements KubeEvent {
-    private final ResourceLocation actionId;
+    private final Identifier actionId;
     private final ServerLevel level;
     private final double quality;
     private final double value;
@@ -28,7 +28,7 @@ public class JewelryActionEventJS implements KubeEvent {
 
     @HideFromJS
     public JewelryActionEventJS(
-            ResourceLocation actionId,
+            Identifier actionId,
             ServerLevel level,
             double quality,
             double value,
@@ -48,7 +48,7 @@ public class JewelryActionEventJS implements KubeEvent {
     }
 
     @Info("获取当前触发的脚本动作 ID（如 mypack:chain_lightning）")
-    public ResourceLocation getActionId() {
+    public Identifier getActionId() {
         return this.actionId;
     }
 

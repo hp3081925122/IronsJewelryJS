@@ -9,7 +9,7 @@ import dev.latvian.mods.kubejs.typings.Param;
 import dev.latvian.mods.rhino.util.HideFromJS;
 import dev.latvian.mods.rhino.util.ReturnsSelf;
 import io.redspace.ironsjewelry.item.CurioBaseItem;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import org.jetbrains.annotations.Nullable;
 
@@ -19,21 +19,21 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 // 自定义饰品物品与 JewelryType 构建器：在 StartupEvents.registry('item', e => e.create('...', 'irons_jewelry:jewelry')) 中使用。
-// 自动注册 CurioBaseItem、对应的 irons_jewelry:jewelry_type、Atlas 动态物品模型以及 Curios 栏位标签。
+// 自动注册 CurioBaseItem、对应的 irons_jewelry:jewelry_type、26.1.2 客户端物品定义（items/<id>.json）+ 动态模型以及 Curios 栏位标签。
 @ReturnsSelf
-@Info("自定义 Iron's Jewelry 饰品物品构建器：自动注册 CurioBaseItem、JewelryType、Atlas 动态珠宝模型与 Curios 槽位标签。")
+@Info("自定义 Iron's Jewelry 饰品物品构建器：自动注册 CurioBaseItem、JewelryType、26.1.2 Atlas 动态珠宝物品定义与模型及 Curios 槽位标签。")
 public class JewelryItemBuilder extends ItemBuilder {
-    private static final Map<ResourceLocation, JewelryItemBuilder> REGISTERED = new LinkedHashMap<>();
+    private static final Map<Identifier, JewelryItemBuilder> REGISTERED = new LinkedHashMap<>();
 
     private String curioSlot = "ring";
     @Nullable
-    private ResourceLocation customJewelryTypeId;
+    private Identifier customJewelryTypeId;
     private boolean autoCurioTag = true;
     @Nullable
     private Double thirdPersonScale;
 
     @HideFromJS
-    public JewelryItemBuilder(ResourceLocation id) {
+    public JewelryItemBuilder(Identifier id) {
         super(id);
         this.maxStackSize(1);
         REGISTERED.put(id, this);
@@ -58,7 +58,7 @@ public class JewelryItemBuilder extends ItemBuilder {
             @Param(name = "typeId", value = "JewelryType 资源 ID")
     })
     public JewelryItemBuilder jewelryTypeId(String typeId) {
-        ResourceLocation parsed = ResourceLocation.tryParse(typeId);
+        Identifier parsed = Identifier.tryParse(typeId);
         if (parsed != null) {
             this.customJewelryTypeId = parsed;
         }
@@ -92,7 +92,7 @@ public class JewelryItemBuilder extends ItemBuilder {
     }
 
     @HideFromJS
-    public ResourceLocation resolveJewelryTypeId() {
+    public Identifier resolveJewelryTypeId() {
         return this.customJewelryTypeId != null ? this.customJewelryTypeId : this.id;
     }
 
@@ -105,11 +105,24 @@ public class JewelryItemBuilder extends ItemBuilder {
     @HideFromJS
     @Override
     public void generateAssets(KubeAssetGenerator generator) {
-        // 生成本体 Atlas API 动态珠宝渲染模型，使新饰品类型自动支持按部件与材料调色板实时合图
+        // 1. 生成 26.1.2 必需的客户端物品定义（assets/<ns>/items/<path>.json），挂载 Atlas API 动态珠宝渲染器
+        JsonObject dynamicModel = new JsonObject();
+        dynamicModel.addProperty("type", "atlas_api:dynamic_model");
+        dynamicModel.addProperty("handler", "irons_jewelry:jewelry");
+        dynamicModel.addProperty("model", this.id.getNamespace() + ":item/" + this.id.getPath());
+
+        JsonObject itemDefinition = new JsonObject();
+        itemDefinition.add("model", dynamicModel);
+
+        Identifier itemDefPath = Identifier.fromNamespaceAndPath(
+                this.id.getNamespace(),
+                "items/" + this.id.getPath()
+        );
+        generator.json(itemDefPath, itemDefinition);
+
+        // 2. 生成对应的基础物品模型（assets/<ns>/models/item/<path>.json），对齐本体 ring/necklace 继承 irons_jewelry:item/builtin
         JsonObject model = new JsonObject();
-        model.addProperty("parent", "minecraft:item/generated");
-        model.addProperty("loader", "atlas_api:dynamic_model");
-        model.addProperty("handler", "irons_jewelry:jewelry");
+        model.addProperty("parent", "irons_jewelry:item/builtin");
 
         if (this.thirdPersonScale != null) {
             JsonObject display = new JsonObject();
@@ -133,7 +146,7 @@ public class JewelryItemBuilder extends ItemBuilder {
             model.add("display", display);
         }
 
-        ResourceLocation modelPath = ResourceLocation.fromNamespaceAndPath(
+        Identifier modelPath = Identifier.fromNamespaceAndPath(
                 this.id.getNamespace(),
                 "models/item/" + this.id.getPath()
         );

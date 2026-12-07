@@ -17,9 +17,9 @@ import dev.latvian.mods.kubejs.script.ScriptManager;
 import dev.latvian.mods.kubejs.script.ScriptType;
 import dev.latvian.mods.kubejs.script.data.GeneratedDataStage;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
-// Iron's Jewelry JS 的 KubeJS 7 插件入口：接入事件、全局绑定、自定义饰品物品类型及高优先级虚拟数据包/贴图/翻译生成管线。
+// Iron's Jewelry JS 的 KubeJS 8 插件入口：接入事件、全局绑定、自定义饰品物品类型及高优先级虚拟数据包/贴图/翻译生成管线。
 public class IronsJewelryJSPlugin implements KubeJSPlugin {
     private static volatile IronsJewelryRegisterEventJS startupRegistry = new IronsJewelryRegisterEventJS();
 
@@ -37,7 +37,7 @@ public class IronsJewelryJSPlugin implements KubeJSPlugin {
     public void registerBuilderTypes(BuilderTypeRegistry registry) {
         // 允许在 StartupEvents.registry('item', e => e.create('mypack:bracelet', 'irons_jewelry:jewelry')) 中注册新饰品类型
         registry.of(Registries.ITEM, callback -> callback.add(
-                ResourceLocation.fromNamespaceAndPath("irons_jewelry", "jewelry"),
+                Identifier.fromNamespaceAndPath("irons_jewelry", "jewelry"),
                 JewelryItemBuilder.class,
                 JewelryItemBuilder::new
         ));

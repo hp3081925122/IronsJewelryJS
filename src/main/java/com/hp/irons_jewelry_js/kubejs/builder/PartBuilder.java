@@ -8,7 +8,7 @@ import dev.latvian.mods.kubejs.typings.Info;
 import dev.latvian.mods.kubejs.typings.Param;
 import dev.latvian.mods.rhino.util.HideFromJS;
 import dev.latvian.mods.rhino.util.ReturnsSelf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -20,7 +20,7 @@ import java.util.Map;
 @ReturnsSelf
 @Info("饰品部件构建器：定义部件允许的材料集合、基础灰度贴图、基准色板键与本地化名称。")
 public class PartBuilder {
-    private final ResourceLocation id;
+    private final Identifier id;
     private String descriptionId;
     private JsonElement allowedMaterials = new com.google.gson.JsonPrimitive("#irons_jewelry:metal_or_gem");
     private String baseTextureLocation = "irons_jewelry:item/base/gem_round";
@@ -29,13 +29,13 @@ public class PartBuilder {
     private final List<JsonObject> mergePatches = new ArrayList<>();
 
     @HideFromJS
-    public PartBuilder(ResourceLocation id) {
+    public PartBuilder(Identifier id) {
         this.id = id;
         this.descriptionId = "part." + id.getNamespace() + "." + id.getPath().replace('/', '.');
     }
 
     @Info("获取当前部件的资源 ID")
-    public ResourceLocation getId() {
+    public Identifier getId() {
         return this.id;
     }
 

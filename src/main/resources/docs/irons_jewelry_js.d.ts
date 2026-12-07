@@ -285,8 +285,8 @@ declare namespace com.hp.irons_jewelry_js.kubejs.builder {
     /** 珠宝材料构建器 */
     interface MaterialBuilder {
         /** 获取当前材料资源 ID */
-        readonly id: net.minecraft.resources.ResourceLocation
-        getId(): net.minecraft.resources.ResourceLocation
+        readonly id: net.minecraft.resources.Identifier
+        getId(): net.minecraft.resources.Identifier
         /** 自定义材料翻译键（默认 material.<ns>.<path>） */
         descriptionId(descriptionId: string): this
         /** 绑定物品 ID 或 #物品标签（空串将禁用材料） */
@@ -335,8 +335,8 @@ declare namespace com.hp.irons_jewelry_js.kubejs.builder {
     /** 饰品部件构建器 */
     interface PartBuilder {
         /** 获取当前部件资源 ID */
-        readonly id: net.minecraft.resources.ResourceLocation
-        getId(): net.minecraft.resources.ResourceLocation
+        readonly id: net.minecraft.resources.Identifier
+        getId(): net.minecraft.resources.Identifier
         /** 自定义部件翻译键（默认 part.<ns>.<path>） */
         descriptionId(descriptionId: string): this
         /** 限定仅允许金属材料（#irons_jewelry:metal） */
@@ -413,8 +413,8 @@ declare namespace com.hp.irons_jewelry_js.kubejs.builder {
     /** 饰品图案（蓝图）构建器 */
     interface PatternBuilder {
         /** 获取当前图案资源 ID */
-        readonly id: net.minecraft.resources.ResourceLocation
-        getId(): net.minecraft.resources.ResourceLocation
+        readonly id: net.minecraft.resources.Identifier
+        getId(): net.minecraft.resources.Identifier
         /** 设置成品饰品的 JewelryType ID */
         type(jewelryTypeId: JewelryTypeId): this
         /** 快捷设为戒指类型（irons_jewelry:ring） */
@@ -503,7 +503,7 @@ declare namespace com.hp.irons_jewelry_js.kubejs.event {
 
     /** 自定义脚本触发动作事件上下文（IronsJewelryEvents.action） */
     interface JewelryActionEventJS {
-        readonly actionId: net.minecraft.resources.ResourceLocation
+        readonly actionId: net.minecraft.resources.Identifier
         readonly level: net.minecraft.server.level.ServerLevel
         readonly quality: number
         readonly value: number
@@ -513,7 +513,7 @@ declare namespace com.hp.irons_jewelry_js.kubejs.event {
         readonly other: net.minecraft.world.entity.Entity | null
         readonly target: net.minecraft.world.entity.Entity | null
         readonly extra: java.util.Map<string, string>
-        getActionId(): net.minecraft.resources.ResourceLocation
+        getActionId(): net.minecraft.resources.Identifier
         getLevel(): net.minecraft.server.level.ServerLevel
         getQuality(): number
         getValue(): number
@@ -531,13 +531,13 @@ declare namespace com.hp.irons_jewelry_js.kubejs.event {
     /** 珠宝工作台打造产出钩子事件（IronsJewelryEvents.craftResult，可取消） */
     interface JewelryCraftResultEventJS {
         readonly patternHolder: net.minecraft.core.Holder<io.redspace.ironsjewelry.core.data.PatternDefinition>
-        readonly patternId: net.minecraft.resources.ResourceLocation | null
+        readonly patternId: net.minecraft.resources.Identifier | null
         readonly player: net.minecraft.world.entity.player.Player
         result: net.minecraft.world.item.ItemStack
         readonly originalResult: net.minecraft.world.item.ItemStack
         readonly jewelryData: io.redspace.ironsjewelry.core.data.JewelryData
         getPatternHolder(): net.minecraft.core.Holder<io.redspace.ironsjewelry.core.data.PatternDefinition>
-        getPatternId(): net.minecraft.resources.ResourceLocation | null
+        getPatternId(): net.minecraft.resources.Identifier | null
         getPlayer(): net.minecraft.world.entity.player.Player
         getResult(): net.minecraft.world.item.ItemStack
         getOriginalResult(): net.minecraft.world.item.ItemStack

@@ -13,7 +13,7 @@ import io.redspace.ironsjewelry.core.data.QualityScalar;
 import io.redspace.ironsjewelry.utils.Utils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -23,13 +23,13 @@ import java.util.Optional;
 
 // 可由 KubeJS server_scripts 监听执行的自定义珠宝触发动作（Codec ID: irons_jewelry_js:script），支持热重载。
 public record ScriptedJewelryAction(
-        ResourceLocation id,
+        Identifier id,
         Optional<QualityScalar> value,
         Optional<String> tooltip,
         Map<String, String> extra
 ) implements IAction {
     public static final MapCodec<ScriptedJewelryAction> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            ResourceLocation.CODEC.fieldOf("id").forGetter(ScriptedJewelryAction::id),
+            Identifier.CODEC.fieldOf("id").forGetter(ScriptedJewelryAction::id),
             QualityScalar.CODEC.optionalFieldOf("value").forGetter(ScriptedJewelryAction::value),
             Codec.STRING.optionalFieldOf("tooltip").forGetter(ScriptedJewelryAction::tooltip),
             Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("extra", Map.of()).forGetter(ScriptedJewelryAction::extra)
