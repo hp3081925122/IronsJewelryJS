@@ -449,9 +449,12 @@ declare namespace com.hp.irons_jewelry_js.kubejs.builder {
         wanderingTraderSellable(): this
         /** 加入指定图案标签 */
         patternTag(tagId: PatternTagId): this
-        /** 设置英文或指定语言的图案显示名 */
+        /** 设置英文或指定语言的图案显示名（自动同步兜底生成成品名） */
         displayName(englishName: string): this
         displayName(langCode: string, text: string): this
+        /** 自定义成品饰品命名格式（写入 <descriptionId>.item，支持 %s 材料名占位符） */
+        itemDisplayName(englishFormat: string): this
+        itemDisplayName(langCode: string, format: string): this
         /** 写入指定语言的图案翻译条目 */
         lang(langCode: string, text: string): this
         /** 深度合并原始 JSON 补丁 */

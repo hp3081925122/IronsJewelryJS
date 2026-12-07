@@ -60,8 +60,11 @@ public final class IronsJewelryJS {
         });
     }
 
-    // 将本体珠宝工作台合成产出事件桥接给 KubeJS server_scripts（支持修改成品与取消合成）
+    // 将本体珠宝工作台合成产出事件桥接给 KubeJS server_scripts（仅服务端有效产出触发，避免客户端渲染线程跨线程刷屏）
     private static void onSetupJewelcraftingResult(SetupJewelcraftingResultEvent event) {
+        if (event.getPlayer() == null || event.getPlayer().level().isClientSide() || event.getResult().isEmpty()) {
+            return;
+        }
         if (!IronsJewelryEvents.CRAFT_RESULT.hasListeners()) {
             return;
         }

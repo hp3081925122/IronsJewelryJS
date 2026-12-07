@@ -301,20 +301,25 @@ public class IronsJewelryRegisterEventJS implements KubeEvent {
         }
     }
 
-    // 输出脚本内联声明的多语言翻译条目
+    // 输出脚本内联声明的全部语言翻译条目（直接写入 LangKubeEvent.Key，避免 KubeJS 仅以 en_us 触发一次时丢失 zh_cn 等非英文语言）
     @HideFromJS
     public void emitLang(LangKubeEvent event) {
-        String lang = event.lang();
-        applyLangMap(event, lang, this.materials.values().stream().map(MaterialBuilder::getLangEntries).toList());
-        applyLangMap(event, lang, this.parts.values().stream().map(PartBuilder::getLangEntries).toList());
-        applyLangMap(event, lang, this.patterns.values().stream().map(PatternBuilder::getLangEntries).toList());
+        applyLangMap(event, this.materials.values().stream().map(MaterialBuilder::getLangEntries).toList());
+        applyLangMap(event, this.parts.values().stream().map(PartBuilder::getLangEntries).toList());
+        applyLangMap(event, this.patterns.values().stream().map(PatternBuilder::getLangEntries).toList());
     }
 
-    private static void applyLangMap(LangKubeEvent event, String lang, List<Map<String, Map<String, String>>> sources) {
+    private static void applyLangMap(LangKubeEvent event, List<Map<String, Map<String, String>>> sources) {
         for (Map<String, Map<String, String>> table : sources) {
-            Map<String, String> entries = table.get(lang);
-            if (entries != null && !entries.isEmpty()) {
-                entries.forEach(event::add);
+            for (Map.Entry<String, Map<String, String>> langEntry : table.entrySet()) {
+                String langCode = langEntry.getKey();
+                Map<String, String> entries = langEntry.getValue();
+                if (langCode == null || langCode.isBlank() || entries == null || entries.isEmpty()) {
+                    continue;
+                }
+                entries.forEach((key, value) ->
+                        event.map().put(new LangKubeEvent.Key(IronsJewelryJS.MOD_ID, langCode, key), value)
+                );
             }
         }
     }

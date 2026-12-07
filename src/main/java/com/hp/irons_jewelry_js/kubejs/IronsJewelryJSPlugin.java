@@ -65,8 +65,8 @@ public class IronsJewelryJSPlugin implements KubeJSPlugin {
             }
             startupRegistry = collected;
         } else if (manager.scriptType == ScriptType.SERVER) {
-            // 挂载到 AFTER_MODS 高优先级虚拟数据包阶段，确保能覆盖本体 irons_jewelry.jar 的原生材料与图案，且随 /reload 实时生效
-            ServerEvents.GENERATE_DATA.listenJava(ScriptType.SERVER, GeneratedDataStage.AFTER_MODS, event -> {
+            // 挂载到 LAST 最高优先级虚拟数据包阶段，确保位于所有独立 mod/* 数据包之后，稳定覆盖本体 irons_jewelry.jar 的材料/部件/图案并支持 /reload
+            ServerEvents.GENERATE_DATA.listenJava(ScriptType.SERVER, GeneratedDataStage.LAST, event -> {
                 if (event instanceof KubeDataGenerator generator) {
                     emitAllServerData(generator);
                 }

@@ -100,7 +100,7 @@ public final class IronsJewelryBinding {
         return stack;
     }
 
-    @Info(value = "生成指定图案的官方默认示例成品饰品", params = {
+    @Info(value = "生成指定图案的官方默认示例成品饰品（服务端安全实现，完整保留图案注册表 Key）", params = {
             @Param(name = "accessProvider", value = "Level、MinecraftServer、Player 或 RegistryAccess"),
             @Param(name = "patternId", value = "图案 ID")
     })
@@ -114,7 +114,35 @@ public final class IronsJewelryBinding {
             return ItemStack.EMPTY;
         }
         Optional<Holder.Reference<PatternDefinition>> patOpt = IronsJewelryRegistries.patternRegistry(access).getHolder(patRl);
-        return patOpt.map(holder -> Utils.createExampleJewelryItem(access, holder)).orElse(ItemStack.EMPTY);
+        if (patOpt.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+        Holder.Reference<PatternDefinition> patHolder = patOpt.get();
+        Optional<Holder.Reference<MaterialDefinition>> exampleMatOpt = IronsJewelryRegistries.materialRegistry(access)
+                .getHolder(ResourceLocation.fromNamespaceAndPath("irons_jewelry", "example"));
+        List<Holder<MaterialDefinition>> enabledMaterials = exampleMatOpt.isPresent() ? List.of() : Utils.getEnabledMaterials(access);
+
+        Map<Holder<PartDefinition>, Holder<MaterialDefinition>> partsMap = new HashMap<>();
+        for (PartIngredient ingredient : patHolder.value().partTemplate()) {
+            Holder<PartDefinition> partHolder = ingredient.part();
+            Holder<MaterialDefinition> chosen = exampleMatOpt.orElse(null);
+            if (chosen == null) {
+                for (Holder<MaterialDefinition> candidate : enabledMaterials) {
+                    if (partHolder.value().canUseMaterial(candidate)) {
+                        chosen = candidate;
+                        break;
+                    }
+                }
+            }
+            if (chosen == null) {
+                return ItemStack.EMPTY;
+            }
+            partsMap.put(partHolder, chosen);
+        }
+
+        ItemStack stack = new ItemStack(patHolder.value().jewelryType().item().value());
+        JewelryData.set(stack, JewelryData.renderable(patHolder, partsMap));
+        return stack;
     }
 
     @Info(value = "生成指定图案的蓝图学习卷轴物品（irons_jewelry:recipe）", params = {

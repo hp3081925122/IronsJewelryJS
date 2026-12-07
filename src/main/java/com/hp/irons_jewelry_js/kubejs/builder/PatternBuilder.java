@@ -197,14 +197,37 @@ public class PatternBuilder {
         return lang(langCode, text);
     }
 
-    @Info(value = "写入指定语言的图案名称翻译条目", params = {
+    @Info(value = "写入指定语言的图案名称翻译条目（同时自动兜底生成 <descriptionId>.item 成品名称键）", params = {
             @Param(name = "langCode", value = "语言代码，如 en_us、zh_cn"),
             @Param(name = "text", value = "本地化文本")
     })
     public PatternBuilder lang(String langCode, String text) {
         if (langCode != null && !langCode.isBlank() && text != null) {
             String normalized = langCode.trim().toLowerCase(Locale.ROOT);
-            this.langEntries.computeIfAbsent(normalized, k -> new LinkedHashMap<>()).put(this.descriptionId, text);
+            Map<String, String> map = this.langEntries.computeIfAbsent(normalized, k -> new LinkedHashMap<>());
+            map.put(this.descriptionId, text);
+            // 本体 CurioBaseItem.getName() 读取 <descriptionId>.item，未显式覆盖时自动兜底写入
+            map.putIfAbsent(this.descriptionId + ".item", text);
+        }
+        return this;
+    }
+
+    @Info(value = "自定义成品饰品的默认英文命名格式（写入 <descriptionId>.item，支持 %s 占位符拼接材料名）", params = {
+            @Param(name = "englishFormat", value = "英文成品名称或格式串，如 %s Thunder Signet")
+    })
+    public PatternBuilder itemDisplayName(String englishFormat) {
+        return itemDisplayName("en_us", englishFormat);
+    }
+
+    @Info(value = "为指定语言自定义成品饰品的命名格式（写入 <descriptionId>.item，支持 %s 占位符拼接材料名）", params = {
+            @Param(name = "langCode", value = "语言代码，如 en_us、zh_cn"),
+            @Param(name = "format", value = "成品名称或格式串，如 %s雷霆印戒")
+    })
+    public PatternBuilder itemDisplayName(String langCode, String format) {
+        if (langCode != null && !langCode.isBlank() && format != null) {
+            String normalized = langCode.trim().toLowerCase(Locale.ROOT);
+            this.langEntries.computeIfAbsent(normalized, k -> new LinkedHashMap<>())
+                    .put(this.descriptionId + ".item", format);
         }
         return this;
     }
